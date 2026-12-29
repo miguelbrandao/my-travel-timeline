@@ -1,16 +1,56 @@
+<div align="center">
+
+<img src="favicon.svg" width="88" alt="">
+
 # My Travel Timeline
 
-Turns your Google Maps Timeline into a vertical video (1080×1920) of every trip you made in a year.
+**Turn your Google Maps Timeline into a vertical video of every trip you made in a year.**
 
-1. Open https://www.miguelbrandao.me/my-travel-timeline/ in Chrome or Edge. It also works without a server: download the repository and double-click `index.html`.
-2. Choose or drag in the JSON file exported from your phone.
-3. Adjust the year, length and title, then click **Export MP4 video**.
+[![Open the app](https://img.shields.io/badge/open_the_app-ffd23f?style=for-the-badge)](https://www.miguelbrandao.me/my-travel-timeline/)
+[![Vibe coded](https://img.shields.io/badge/vibe_coded-%E2%9C%A8-a04dff?style=for-the-badge)](https://en.wikipedia.org/wiki/Vibe_coding)
+[![MIT license](https://img.shields.io/badge/license-MIT-3ddc5a?style=for-the-badge)](LICENSE)
 
-You need an internet connection for the satellite images. Your JSON file never leaves your browser.
+<img src="docs/preview.gif" width="320" alt="Animated preview with made-up trips: coloured routes appear over a dark satellite map while a kilometre counter climbs to 13,654 km">
 
-The page and the video are in Portuguese or English, following your browser's language (English for any other).
+<sub>Sample data, sped up 2.5×</sub>
 
-Supported formats: the Android export (`semanticSegments`), the iPhone export (`location-history.json`) and the old Google Takeout (Semantic Location History; you can pick several months at once).
+</div>
+
+## Features
+
+- 🗺️ **Every trip on a satellite map**, each in its own colour, with a camera that follows you
+- 🔢 **Running kilometre counter**, plus totals by means of transport
+- 🎬 **MP4 export** at 1080×1920, ready for Reels, Stories or TikTok
+- 🔒 **Private**: your file is read in your browser and never uploaded
+- 🌍 **Portuguese and English**, following your browser's language
+
+## How to use it
+
+1. **Export your Timeline** on your phone:
+
+   | Phone | Where |
+   |---|---|
+   | Android | Settings › Location › Location services › Timeline › Export Timeline data |
+   | iPhone | Google Maps › profile picture › Settings › Location and privacy › Export Timeline data |
+
+2. **Open [the app](https://www.miguelbrandao.me/my-travel-timeline/)** in Chrome or Edge and drag in the JSON file.
+3. **Adjust** the year, length and title, then click **Export MP4 video**.
+
+No file yet? Click **Try it with sample data**.
+
+> [!NOTE]
+> Satellite images come from NASA and EOX, who only learn which map areas were requested. The video itself can show where you live, so think before you post it.
+
+<details>
+<summary>Supported files and offline copy</summary>
+
+- Android export (`semanticSegments`)
+- iPhone export (`location-history.json`)
+- Old Google Takeout (Semantic Location History; you can pick several months at once)
+
+The app also works without a server: download the repository and double-click `index.html`. You still need internet for the satellite images.
+
+</details>
 
 ## How kilometres are counted
 
