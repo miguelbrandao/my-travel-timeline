@@ -11,7 +11,7 @@
     send: 'Then send the file to this computer.', demo: 'Try it with sample data',
     demoNote: 'You are looking at made-up data. Choose your file to see your own trips.',
     year: 'Year', length: 'Length', videoTitleLabel: 'Title in the video', export: 'Export MP4 video', cancel: 'Cancel', png: 'Save final image',
-    privacy: 'Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who only learn which map areas were requested.',
+    privacy: 'Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who can see your IP address and which map areas were requested.',
     languages: 'Language', canvas: 'Animated map of the trips', empty: 'The video appears here', preparing: 'Preparing the map…', play: 'Play', pause: 'Pause', seek: 'Position in the video',
     errors: {
       JSON: 'This file could not be read as JSON. If it is a .zip, extract it first; if it is incomplete, export it again.',
@@ -37,7 +37,7 @@
     send: 'Depois envia o ficheiro para este computador.', demo: 'Ver com dados de exemplo',
     demoNote: 'Estás a ver dados inventados. Escolhe o teu ficheiro para veres as tuas viagens.',
     year: 'Ano', length: 'Duração', videoTitleLabel: 'Título no vídeo', export: 'Exportar vídeo MP4', cancel: 'Cancelar', png: 'Guardar imagem final',
-    privacy: 'O teu ficheiro é lido só neste browser e não é enviado para lado nenhum. As imagens de satélite vêm da NASA e da EOX, que ficam a saber apenas que zonas do mapa foram pedidas.',
+    privacy: 'O teu ficheiro é lido só neste browser e não é enviado para lado nenhum. As imagens de satélite vêm da NASA e da EOX, que podem ver o teu endereço IP e que zonas do mapa foram pedidas.',
     languages: 'Idioma', canvas: 'Animação das viagens no mapa', empty: 'O vídeo aparece aqui', preparing: 'A preparar o mapa…', play: 'Reproduzir', pause: 'Pausar', seek: 'Posição no vídeo',
     errors: {
       JSON: 'Não foi possível ler este ficheiro como JSON. Se for um .zip, extrai-o primeiro; se vier incompleto, exporta-o de novo.',
@@ -66,6 +66,6 @@
     for (const e of document.querySelectorAll('[data-lang]')) e.setAttribute('aria-pressed', e.dataset.lang === lang);
   };
   let saved = null;
-  try { saved = localStorage.getItem('lang'); } catch (e) { /* storage blocked: follow the browser */ }
+  try { saved = localStorage.getItem('my-travel-timeline:lang'); } catch (e) { /* storage blocked: follow the browser */ }
   setLanguage(pick([saved || '', ...(navigator.languages || [navigator.language])]));
 })(typeof window !== 'undefined' ? window : globalThis);

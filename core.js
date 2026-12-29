@@ -26,6 +26,7 @@
       if (v.latE7 != null) return valid(v.latE7 / 1e7, v.lngE7 / 1e7);
       return null;
     }
+    if (String(v).length > 128) return null;                              // keeps the regex cheap on junk input
     const m = String(v).match(/([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)[^\d+-]+([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/i);
     return m ? valid(+m[1], +m[2]) : null;
   }
@@ -37,7 +38,8 @@
 
   // Date where the trip happened when the file has the UTC offset; otherwise in the browser's time zone.
   function localDate(iso, ms) {
-    if (/[+-]\d\d:?\d\d$/.test(iso)) return { y: +iso.slice(0, 4), m: +iso.slice(5, 7) - 1, d: +iso.slice(8, 10) };
+    const l = /^(\d{4})-(\d\d)-(\d\d)T.*[+-]\d\d:?\d\d$/.exec(iso);
+    if (l) return { y: +l[1], m: +l[2] - 1, d: +l[3] };
     const t = new Date(ms);
     return { y: t.getFullYear(), m: t.getMonth(), d: t.getDate() };
   }
@@ -65,7 +67,7 @@
         if (Array.isArray(s.timelinePath)) {
           const mine = [];
           for (const p of s.timelinePath) {
-            const q = point(p.point);
+            const q = point(p && p.point);
             if (!q) continue;
             q.t = p.time ? Date.parse(p.time) : t0 + 60000 * parseFloat(p.durationMinutesOffsetFromStartTime || 0);
             if (!isFinite(q.t)) continue;
@@ -86,7 +88,7 @@
     }
 
     const trips = [], seen = new Set();
-    let ignored = 0;
+    let ignored = 0, budget = 3e6;
     const usable = acts.filter(a => a.a && a.b && isFinite(a.t0) && isFinite(a.t1)).sort((a, b) => a.t0 - b.t0);
     ignored += acts.length - usable.length;
     for (const a of usable) {
@@ -96,7 +98,10 @@
       const direct = km(a.a, a.b), hours = Math.max((a.t1 - a.t0) / 3.6e6, 1 / 60), speed = direct / hours;
       if (direct > 50 && speed > 1300) { ignored++; continue; }           // impossible GPS jump
       const flight = isFlight(a.type) || (direct > 300 && speed > 300);
-      let path = flight ? greatCircle(a.a, a.b) : [a.a, ...clean({ ...a.a, t: a.t0 }, between(pts, a.t0, a.t1), { ...a.b, t: a.t1 }), a.b];
+      // shortcut: past 3M points (overlapping activities copy them), trips become straight lines; share points if real files hit it
+      const mid = flight || budget <= 0 ? [] : between(pts, a.t0, a.t1);
+      budget -= mid.length;
+      let path = flight ? greatCircle(a.a, a.b) : [a.a, ...clean({ ...a.a, t: a.t0 }, mid, { ...a.b, t: a.t1 }), a.b];
       let len = 0;
       for (let i = 1; i < path.length; i++) len += km(path[i - 1], path[i]);
       let dist = a.dist / 1000;
@@ -115,7 +120,7 @@
     const t0 = Date.parse(i0), t1 = Date.parse(i1);
     acts.push({ t0, t1, iso: i0 || '', a: point(s.startLocation), b: point(s.endLocation), dist: parseFloat(s.distance), type: s.activityType || '' });
     const raw = s.simplifiedRawPath && s.simplifiedRawPath.points, way = s.waypointPath && s.waypointPath.waypoints;
-    const list = raw && raw.length ? raw : way || [];
+    const list = [raw, way].find(l => Array.isArray(l) && l.length) || [];
     list.forEach((p, i) => {
       const q = point(p);
       if (!q) return;

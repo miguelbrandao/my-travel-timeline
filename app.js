@@ -62,7 +62,7 @@
 
   function switchLanguage(lang) {
     setLanguage(lang);
-    try { localStorage.setItem('lang', lang); } catch (e) { /* storage blocked: lasts until reload */ }
+    try { localStorage.setItem('my-travel-timeline:lang', lang); } catch (e) { /* storage blocked: lasts until reload */ }
     dropText(); fail(errorText); status(statusText); playLabel();
     if (!scene) return;
     if (!titleEdited) { $('title').value = defaultTitle(); setTitle(); }
@@ -185,7 +185,7 @@
     $('export').textContent = T.cancel;
     try {
       const blob = await encode(p => status(() => T.creating(Math.round(p * 100))), () => me.cancel);
-      if (blob) { save(blob, fileName('.mp4')); status(() => T.saved((blob.size / 1e6).toFixed(0))); window.lastExport = blob; }
+      if (blob) { save(blob, fileName('.mp4')); status(() => T.saved((blob.size / 1e6).toFixed(0))); }
       else status(() => T.cancelled);
     } catch (e) { status(() => T.failed + (T[e.message] || e.message)); }
     exporting = null;

@@ -19,11 +19,14 @@
   let version = 0;
   const id = (l, z, x, y) => `${l}/${z}/${x}/${y}`;
 
+  const MAX_TILES = 2500;           // about 600 MB decoded
+  let coarser = 0;                  // levels of detail given up when a year would need more tiles than that
+
   // Imagery levels to use at a given zoom, each with its opacity.
   function levels(z) {
     const out = [], s2 = clamp(z - 7, 0, 1);
     const add = (l, a) => {
-      const m = LAYERS[l].max, f = clamp(Math.floor(z), 0, m), u = clamp((z - f - 0.8) / 0.2, 0, 1);
+      const m = LAYERS[l].max, d = z - coarser, f = clamp(Math.floor(d), 0, m), u = clamp((d - f - 0.8) / 0.2, 0, 1);
       out.push([l, f, a]);
       if (u > 0 && f < m) out.push([l, f + 1, a * u]);
     };
@@ -74,9 +77,13 @@
   }
   // Loads everything before playback. Returns the number of missing tiles, or null if cancelled.
   async function preload(cam, duration, onProgress, cancelled) {
-    const want = needed(cam, duration);
-    if (tiles.size > 2500) for (const [k, b] of tiles) if (!want.has(k)) { if (b) b.close(); tiles.delete(k); }
+    coarser = 0;
+    let want = needed(cam, duration);
+    while (want.size > MAX_TILES && coarser < 3) { coarser++; want = needed(cam, duration); }
+    if (tiles.size > MAX_TILES) for (const [k, b] of tiles) if (!want.has(k)) { if (b) b.close(); tiles.delete(k); }
     const todo = [...want].filter(k => !tiles.get(k));
+    // Random order, so the tile servers cannot tell in which order the places were visited.
+    for (let i = todo.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [todo[i], todo[j]] = [todo[j], todo[i]]; }
     let done = 0, bad = 0;
     const worker = async () => {
       while (todo.length && !cancelled()) {
@@ -144,8 +151,11 @@
       for (const p of places) { const k = Math.floor(p.lat * 4) + ',' + Math.floor(p.lon * 4); (cells.get(k) || cells.set(k, []).get(k)).push(p); }
     }
     // Near an airport, count the city it serves, not the airport's own town.
-    const airports = trips.filter(t => t.flight).flatMap(t => [t.xy.slice(0, 2), t.xy.slice(-2)])
-      .map(([x, y]) => ({ lat: Core.invLat(y), lon: ((x % 1) + 1) % 1 * 360 - 180 }));
+    const airports = new Set(), cell = d => Math.floor(d * 20);         // ~5 km cells around each flight end
+    for (const t of trips) if (t.flight) for (const [x, y] of [t.xy.slice(0, 2), t.xy.slice(-2)]) {
+      const i = cell(Core.invLat(y)), j = cell(((x % 1) + 1) % 1 * 360 - 180);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) airports.add((i + a) + ',' + (j + b));
+    }
     const spots = new Map();
     for (const t of trips) {
       const lon = ((t.xy[t.xy.length - 2] % 1) + 1) % 1 * 360 - 180, lat = Core.invLat(t.xy[t.xy.length - 1]);
@@ -156,7 +166,7 @@
     for (const [k, n] of spots) {
       const [lat, lon] = k.split(',').map(Number), a = Math.floor(lat * 4), b = Math.floor(lon * 4);
       let best = null, bs = 0;
-      const reach = airports.some(p => Core.km(p, { lat, lon }) < 5) ? 15 : 4, m = reach > 4 ? 2 : 1;
+      const reach = airports.has(cell(lat) + ',' + cell(lon)) ? 15 : 4, m = reach > 4 ? 2 : 1;
       for (let i = a - m; i <= a + m; i++) for (let j = b - m; j <= b + m; j++) for (const p of cells.get(i + ',' + j) || []) {
         const v = Math.max(p.pop, 500) * Math.exp(-Core.km({ lat, lon }, p) / reach);
         if (v > bs) { bs = v; best = p; }

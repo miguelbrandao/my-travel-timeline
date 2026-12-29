@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src https://gibs.earthdata.nasa.gov https://tiles.maps.eox.at; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>My Travel Timeline</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -52,7 +54,7 @@
       <p id="status" class="note" role="status"></p>
     </div>
 
-    <p class="privacy" data-t="privacy">Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who only learn which map areas were requested.</p>
+    <p class="privacy" data-t="privacy">Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who can see your IP address and which map areas were requested.</p>
   </section>
 
   <section class="stage">

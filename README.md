@@ -39,7 +39,7 @@
 No file yet? Click **Try it with sample data**.
 
 > [!NOTE]
-> Satellite images come from NASA and EOX, who only learn which map areas were requested. The video itself can show where you live, so think before you post it.
+> Satellite images come from NASA and EOX, who can see your IP address and which map areas were requested, down to a few kilometres. The video itself can show where you live, so think before you post it.
 
 <details>
 <summary>Supported files and offline copy</summary>
