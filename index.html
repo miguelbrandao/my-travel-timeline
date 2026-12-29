@@ -1,64 +1,65 @@
 <!doctype html>
-<html lang="pt-PT">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>As minhas viagens</title>
+<title>My Travel Timeline</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <main>
   <section class="panel">
-    <h1>As minhas viagens</h1>
-    <p class="lead">Transforma a Linha cronológica do Google Maps num vídeo vertical com todas as tuas deslocações do ano.</p>
+    <h1>My Travel Timeline</h1>
+    <p class="lead">Turn your Google Maps Timeline into a vertical video of every trip you made in a year.</p>
 
     <label id="drop" class="drop" for="file">
-      <strong id="dropTitle">Escolher o ficheiro JSON</strong>
-      <span id="dropHint">ou arrastá-lo para aqui</span>
+      <strong id="dropTitle">Choose the JSON file</strong>
+      <span id="dropHint">or drag it here</span>
       <input id="file" type="file" accept=".json,application/json" multiple>
     </label>
     <p id="error" class="error" role="alert" hidden></p>
 
     <div id="help">
       <details>
-        <summary>Onde exporto o ficheiro?</summary>
-        <p><b>Android:</b> Definições › Localização › Serviços de localização › Linha cronológica › Exportar dados da Linha cronológica.</p>
-        <p><b>iPhone:</b> Google Maps › fotografia de perfil › Definições › Localização e privacidade › Exportar dados da Linha cronológica.</p>
-        <p>Depois envia o ficheiro para este computador.</p>
+        <summary>Where do I export the file?</summary>
+        <p><b>Android:</b> Settings › Location › Location services › Timeline › Export Timeline data.</p>
+        <p><b>iPhone:</b> Google Maps › profile picture › Settings › Location and privacy › Export Timeline data.</p>
+        <p>Then send the file to this computer.</p>
       </details>
-      <button id="demo" class="link" type="button">Ver com dados de exemplo</button>
+      <button id="demo" class="link" type="button">Try it with sample data</button>
     </div>
 
     <div id="controls" hidden>
-      <p id="demoNote" class="note" hidden>Estás a ver dados inventados. Escolhe o teu ficheiro para veres as tuas viagens.</p>
+      <p id="demoNote" class="note" hidden>You are looking at made-up data. Choose your file to see your own trips.</p>
       <div class="row">
-        <label>Ano<select id="year"></select></label>
-        <label>Duração<select id="duration">
+        <label>Year<select id="year"></select></label>
+        <label>Length<select id="duration">
           <option value="15">15 s</option><option value="28" selected>28 s</option>
           <option value="45">45 s</option><option value="60">60 s</option>
         </select></label>
       </div>
-      <label>Título no vídeo<input id="title" type="text" maxlength="60"></label>
+      <label>Title in the video<input id="title" type="text" maxlength="60"></label>
       <table id="modes"><caption id="summary"></caption><tbody></tbody></table>
       <div class="actions">
-        <button id="export" class="primary" type="button">Exportar vídeo MP4</button>
-        <button id="png" type="button">Guardar imagem final</button>
+        <button id="export" class="primary" type="button">Export MP4 video</button>
+        <button id="png" type="button">Save final image</button>
       </div>
       <p id="status" class="note" role="status"></p>
     </div>
 
-    <p class="privacy">O teu ficheiro é lido só neste computador e não é enviado para lado nenhum. As imagens de satélite vêm da NASA e da EOX, que ficam a saber apenas que zonas do mapa foram pedidas.</p>
+    <p class="privacy">Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who only learn which map areas were requested.</p>
   </section>
 
   <section class="stage">
     <div class="phone">
-      <canvas id="view" width="1080" height="1920" role="img" aria-label="Animação das viagens no mapa"></canvas>
-      <div id="empty">O vídeo aparece aqui</div>
-      <div id="loading" hidden><span id="loadingText">A preparar o mapa…</span><progress id="bar" max="1" value="0"></progress></div>
+      <canvas id="view" width="1080" height="1920" role="img" aria-label="Animated map of the trips"></canvas>
+      <div id="empty">The video appears here</div>
+      <div id="loading" hidden><span id="loadingText">Preparing the map…</span><progress id="bar" max="1" value="0"></progress></div>
     </div>
     <div id="player" class="player" hidden>
-      <button id="play" type="button" aria-label="Reproduzir">▶</button>
-      <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Posição no vídeo">
+      <button id="play" type="button" aria-label="Play">▶</button>
+      <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the video">
       <span id="clock">0:00</span>
     </div>
   </section>

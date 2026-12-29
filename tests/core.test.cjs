@@ -14,24 +14,24 @@ const iphone = [
 const takeout = { timelineObjects: [{ activitySegment: { startLocation: { latitudeE7: 416932000, longitudeE7: -88328000 }, endLocation: { latitudeE7: 411496000, longitudeE7: -86110000 },
   duration: { startTimestamp: '2023-03-01T08:00:00Z', endTimestamp: '2023-03-01T09:00:00Z' }, distance: 75000, activityType: 'IN_PASSENGER_VEHICLE', waypointPath: { waypoints: [{ latE7: 415000000, lngE7: -87000000 }] } } }, { placeVisit: {} }] };
 
-test('lê Android, iPhone e Takeout antigo', () => {
+test('reads Android, iPhone and old Takeout', () => {
   for (const [j, n] of [[android, 4], [iphone, 4], [takeout, 3]]) {
     const { trips } = Core.parse([j]);
     assert.equal(trips.length, 1); assert.equal(trips[0].km, 75); assert.equal(trips[0].path.length, n);
   }
 });
-test('não duplica ao juntar o mesmo ficheiro', () => assert.equal(Core.parse([android, android]).trips.length, 1));
-test('usa a data local do ficheiro na passagem de ano', () => {
+test('merging the same file twice adds no duplicates', () => assert.equal(Core.parse([android, android]).trips.length, 1));
+test('uses the local date in the file around New Year', () => {
   const j = [{ startTime: '2026-01-01T00:30:00.000+09:00', endTime: '2026-01-01T01:00:00.000+09:00', activity: { start: 'geo:35.6,139.7', end: 'geo:35.7,139.8', distanceMeters: '15000' } }];
   assert.equal(Core.parse([j]).trips[0].date.y, 2026);
 });
-test('rejeita outros JSON e ignora saltos impossíveis', () => {
+test('rejects other JSON and ignores impossible jumps', () => {
   assert.throws(() => Core.parse([{ a: 1 }]), /FORMAT/); assert.throws(() => Core.parse([[]]), /FORMAT/); assert.throws(() => Core.parse([null]), /FORMAT/);
   assert.throws(() => Core.parse([{ locations: [] }]), /RECORDS/);
   const j = [{ startTime: '2026-01-01T00:00:00Z', endTime: '2026-01-01T00:10:00Z', activity: { start: 'geo:41,-8', end: 'geo:-33,151', distanceMeters: '1' } }];
   const r = Core.parse([j]); assert.equal(r.trips.length, 0); assert.equal(r.ignored, 1);
 });
-test('sem deslocações, usa os percursos', () => assert.equal(Core.parse([[iphone[0]]]).trips.length, 1));
+test('falls back to paths when there are no activities', () => assert.equal(Core.parse([[iphone[0]]]).trips.length, 1));
 
 const mk = (list) => Core.parse([list.map(([a, b, d, type], i) => ({ startTime: new Date(Date.UTC(2026, 0, 1 + i)).toJSON(), endTime: new Date(Date.UTC(2026, 0, 1 + i, 11)).toJSON(),
   activity: { start: 'geo:' + a, end: 'geo:' + b, distanceMeters: String(d * 1000), topCandidate: { type } } }))]).trips;
@@ -46,34 +46,34 @@ const check = (trips, dur) => {
     assert.ok(isFinite(x) && isFinite(y));
     if (x < 20 || x > 1060 || y < 330 || y > 1860) out++;
   }
-  assert.ok(out / n < 0.01, `marcador fora do ecrã em ${out}/${n} instantes`);
+  assert.ok(out / n < 0.01, `marker off screen in ${out}/${n} instants`);
   return { trips, plan, cam };
 };
-test('câmara segue o marcador: viagens locais, voos e regresso', () => {
+test('camera follows the marker: local trips, flights and return', () => {
   const l = [];
   for (let i = 0; i < 400; i++) l.push(['41.69,-8.83', `${41.6 + (i % 7) * 0.03},${-8.8 + (i % 5) * 0.04}`, 8, 'WALKING']);
   l.splice(200, 0, ['41.69,-8.83', '41.24,-8.67', 60, 'X'], ['41.24,-8.67', '52.36,13.50', 2180, 'FLYING'], ['52.5,13.4', '52.6,13.9', 40, 'X'], ['52.36,13.50', '41.24,-8.67', 2180, 'FLYING']);
   const { plan } = check(mk(l), 28); near(plan.duration, 28, 1e-6);
 });
-test('atravessa o antimeridiano pelo lado curto', () => {
+test('crosses the antimeridian the short way', () => {
   const { trips } = check(mk([['35.7,139.7', '37.6,-122.4', 8270, 'FLYING'], ['37.6,-122.4', '40.6,-73.8', 4150, 'FLYING'], ['40.6,-73.8', '38.7,-9.1', 5400, 'FLYING']]), 15);
   assert.ok(trips[0].box[2] - trips[0].box[0] < 0.5);
 });
-test('uma única viagem curta não fica parada 28 s', () => { const { plan } = check(mk([['41.69,-8.83', '41.7,-8.8', 3, 'WALKING']]), 28); assert.ok(plan.duration < 8); });
-test('retira picos de GPS no início e no fim da viagem', () => {
+test('a single short trip does not sit still for 28 s', () => { const { plan } = check(mk([['41.69,-8.83', '41.7,-8.8', 3, 'WALKING']]), 28); assert.ok(plan.duration < 8); });
+test('drops GPS spikes at the start and end of a trip', () => {
   for (const m of ['5', '55']) {
     const j = [{ startTime: '2026-03-01T08:00:00Z', endTime: '2026-03-01T10:00:00Z', timelinePath: [{ point: 'geo:10,10', durationMinutesOffsetFromStartTime: m }, { point: 'geo:41.4,-8.7', durationMinutesOffsetFromStartTime: '30' }] },
       { startTime: '2026-03-01T08:00:00Z', endTime: '2026-03-01T09:00:00Z', activity: { start: 'geo:41.69,-8.83', end: 'geo:41.15,-8.61', distanceMeters: '0' } }];
     const { trips } = Core.parse([j]); assert.equal(trips[0].path.length, 3); assert.ok(trips[0].km < 80);
   }
 });
-test('entradas sem data não baralham a ordem', () => {
+test('entries without a date do not scramble the order', () => {
   const s = (m, d) => ({ activitySegment: { startLocation: { latitudeE7: 416932000, longitudeE7: -88328000 }, endLocation: { latitudeE7: 411496000, longitudeE7: -86110000 }, distance: 75000,
     duration: d ? { startTimestamp: `2023-0${m}-01T08:00:00Z`, endTimestamp: `2023-0${m}-01T09:00:00Z` } : {}, waypointPath: { waypoints: [{ latE7: 415000000, lngE7: -87000000 }] } } });
   const { trips, ignored } = Core.parse([{ timelineObjects: [s(3, 1), s(2, 0), s(1, 1)] }]);
   assert.deepEqual(trips.map(t => [t.date.m, t.path.length]), [[0, 3], [2, 3]]); assert.equal(ignored, 1);
 });
-test('coordenadas em notação científica', () => {
+test('coordinates in scientific notation', () => {
   assert.deepEqual(Core.point('geo:51.5074,-1.2e-5'), { lat: 51.5074, lon: -1.2e-5 });
   assert.deepEqual(Core.point('1.2E-5°, -78.5°'), { lat: 1.2e-5, lon: -78.5 });
 });

@@ -1,26 +1,26 @@
-/* Desenha um instante da animação num canvas 1080×1920. */
+/* Draws one instant of the animation on a 1080×1920 canvas. */
 (function () {
   'use strict';
   const W = 1080, H = 1920;
   const COLORS = ['#ff7a2f', '#3ddc5a', '#e85be8', '#4d6bff', '#ffd23f', '#ff4b3e', '#3fd8e8', '#b4f03c', '#a04dff', '#2fe0a0', '#ff5c9a', '#3f9dff'];
-  const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const LAYERS = {
-    // Planos afastados. "dim" escurece as imagens para as linhas sobressaírem.
+    // Wide shots. "dim" darkens the imagery so the lines stand out.
     bm: { max: 8, dim: 'rgba(3,8,18,.52)', url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/${z}/${y}/${x}.jpg` },
-    // Planos aproximados.
+    // Close shots.
     s2: { max: 14, dim: 'rgba(3,8,18,.34)', url: (z, x, y) => `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z}/${y}/${x}.jpg` }
   };
   const CREDIT = 'NASA Blue Marble  /  Sentinel-2 cloudless – s2maps.eu by EOX (Copernicus 2016–2017)  /  GeoNames';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const group = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const group = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
-  /* ---------- imagens de satélite ---------- */
+  /* ---------- satellite imagery ---------- */
 
-  const tiles = new Map();          // "camada/z/x/y" -> ImageBitmap, ou null se falhou
+  const tiles = new Map();          // "layer/z/x/y" -> ImageBitmap, or null if it failed
   let version = 0;
   const id = (l, z, x, y) => `${l}/${z}/${x}/${y}`;
 
-  // Níveis de imagem a usar num dado zoom, com a opacidade de cada um.
+  // Imagery levels to use at a given zoom, each with its opacity.
   function levels(z) {
     const out = [], s2 = clamp(z - 7, 0, 1);
     const add = (l, a) => {
@@ -47,7 +47,7 @@
     }
     return set;
   }
-  // O mar do Sentinel-2 tem uma faixa costeira de outro tom: uniformiza a água para não se ver a costura.
+  // Sentinel-2 has a coastal strip of sea in another shade: evens out the water to hide the seam.
   const pad = document.createElement('canvas'); pad.width = pad.height = 256;
   const pg = pad.getContext('2d', { willReadFrequently: true });
   function evenSea(b) {
@@ -68,12 +68,12 @@
         const r = await fetch(LAYERS[l].url(z, x, y), { signal: AbortSignal.timeout(15000), referrerPolicy: 'no-referrer' });
         if (r.ok) { const b = await createImageBitmap(await r.blob()); return l === 's2' ? evenSea(b) : b; }
         if (r.status === 404) return null;
-      } catch (e) { /* tenta outra vez */ }
+      } catch (e) { /* try again */ }
       await new Promise(f => setTimeout(f, 400 * (k + 1)));
     }
     return null;
   }
-  // Carrega tudo antes de reproduzir. Devolve o número de imagens em falta, ou null se foi cancelado.
+  // Loads everything before playback. Returns the number of missing tiles, or null if cancelled.
   async function preload(cam, duration, onProgress, cancelled) {
     const want = needed(cam, duration);
     if (tiles.size > 2500) for (const [k, b] of tiles) if (!want.has(k)) { if (b) b.close(); tiles.delete(k); }
@@ -82,7 +82,7 @@
     const worker = async () => {
       while (todo.length && !cancelled()) {
         const k = todo.shift(), b = await fetchTile(k);
-        if (tiles.get(k)) { if (b) b.close(); }                          // outro carregamento chegou primeiro
+        if (tiles.get(k)) { if (b) b.close(); }                          // another load got there first
         else if (b || !cancelled()) { tiles.set(k, b); version++; }
         if (cancelled()) return;
         done++;
@@ -94,7 +94,7 @@
     return cancelled() ? null : bad;
   }
 
-  // Junta as imagens de um nível num só canvas, para a câmara se mover sem tremer nem mostrar costuras.
+  // Joins one level's tiles in a single canvas, so the camera moves without jitter or seams.
   const mosaics = new Map();
   function mosaic(l, z, r) {
     const k = l + z, sig = [r.i0, r.i1, r.j0, r.j1, version].join();
@@ -110,7 +110,7 @@
     g.fillStyle = '#0b1a30'; g.fillRect(0, 0, m.c.width, m.c.height);
     for (let i = r.i0; i <= r.i1; i++) for (let j = r.j0; j <= r.j1; j++) {
       const x = ((i % r.n) + r.n) % r.n, dx = (i - r.i0) * 256, dy = (j - r.j0) * 256;
-      for (let up = 0; up <= Math.min(4, z); up++) {                  // se faltar, usa a imagem do nível acima
+      for (let up = 0; up <= Math.min(4, z); up++) {                  // if missing, use the parent tile
         const b = tiles.get(id(l, z - up, x >> up, j >> up));
         if (!b) continue;
         const q = 256 / 2 ** up;
@@ -122,7 +122,7 @@
     return m.c;
   }
 
-  /* ---------- nomes e fronteiras ---------- */
+  /* ---------- names and borders ---------- */
 
   const places = window.PLACES.split('\n').map(l => {
     const [name, lat, lon, pop, z] = l.split('|');
@@ -138,13 +138,13 @@
     return { xy, box: [x0, y0, x1, y1] };
   });
   let cells = null;
-  // Localidades mais visitadas: ficam em maiúsculas e aparecem sempre primeiro.
+  // Most visited places: shown in capitals and always placed first.
   function visited(trips) {
     if (!cells) {
       cells = new Map();
       for (const p of places) { const k = Math.floor(p.lat * 4) + ',' + Math.floor(p.lon * 4); (cells.get(k) || cells.set(k, []).get(k)).push(p); }
     }
-    // Perto de um aeroporto conta a cidade servida, não a localidade do aeroporto.
+    // Near an airport, count the city it serves, not the airport's own town.
     const airports = trips.filter(t => t.flight).flatMap(t => [t.xy.slice(0, 2), t.xy.slice(-2)])
       .map(([x, y]) => ({ lat: Core.invLat(y), lon: ((x % 1) + 1) % 1 * 360 - 180 }));
     const spots = new Map();
@@ -168,7 +168,7 @@
     return new Map(top.map(([p], i) => [p, i]));
   }
 
-  /* ---------- cena ---------- */
+  /* ---------- scene ---------- */
 
   function create(canvas) {
     const g = canvas.getContext('2d', { alpha: false });
@@ -199,7 +199,7 @@
         g.drawImage(c, r.i0 * r.ts - v.left, r.j0 * r.ts - v.top, (r.i1 - r.i0 + 1) * r.ts, (r.j1 - r.j0 + 1) * r.ts);
       }
       g.globalAlpha = 1;
-      const wraps = [];                                                 // cópias do mundo visíveis
+      const wraps = [];                                                 // visible copies of the world
       for (let k = Math.floor(v.left / v.scale); k <= Math.floor((v.left + W) / v.scale); k++) wraps.push({ ...v, left: v.left - k * v.scale });
 
       g.lineJoin = g.lineCap = 'round';
@@ -234,7 +234,7 @@
       top.addColorStop(0, 'rgba(3,8,18,.78)'); top.addColorStop(0.65, 'rgba(3,8,18,.5)'); top.addColorStop(1, 'rgba(3,8,18,0)');
       g.fillStyle = top; g.fillRect(0, 0, W, 470);
       text(`${group(total)} km`, W / 2, 168, '900 112px Lato', 'center', 1);
-      const sub = over ? `${group(trips.length)} ${trips.length === 1 ? 'deslocação' : 'deslocações'}  ·  ${year}` : `${MONTHS[trip.date.m]} ${trip.date.y}`;
+      const sub = over ? `${group(trips.length)} ${trips.length === 1 ? 'trip' : 'trips'}  ·  ${year}` : `${MONTHS[trip.date.m]} ${trip.date.y}`;
       text(sub, W / 2, 226, '700 40px Lato', 'center', 1);
       let size = 74; const serif = px => `700 ${px}px "Times New Roman", Times, serif`;
       g.font = serif(size);

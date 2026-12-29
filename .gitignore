@@ -1,4 +1,4 @@
-# Exportações da Linha cronológica são dados pessoais: nunca entram no repositório
+# Timeline exports are personal data: never commit them
 *.json
 *.zip
 *.mp4

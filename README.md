@@ -1,25 +1,31 @@
-# As minhas viagens
+# My Travel Timeline
 
-Transforma a Linha cronológica do Google Maps num vídeo vertical (1080×1920) com as deslocações de um ano.
+Turns your Google Maps Timeline into a vertical video (1080×1920) of every trip you made in a year.
 
-1. Abre https://www.miguelbrandao.me/as-minhas-viagens/ no Chrome ou no Edge. Também funciona sem servidor: descarrega o repositório e faz duplo clique em `index.html`.
-2. Escolhe ou arrasta o JSON exportado do telemóvel.
-3. Ajusta ano, duração e título, e carrega em **Exportar vídeo MP4**.
+1. Open https://www.miguelbrandao.me/as-minhas-viagens/ in Chrome or Edge. It also works without a server: download the repository and double-click `index.html`.
+2. Choose or drag in the JSON file exported from your phone.
+3. Adjust the year, length and title, then click **Export MP4 video**.
 
-É preciso internet para as imagens de satélite. O JSON nunca sai do computador.
+You need an internet connection for the satellite images. Your JSON file never leaves your browser.
 
-Formatos aceites: exportação do Android (`semanticSegments`), do iPhone (`location-history.json`) e o antigo Google Takeout (Semantic Location History; podes escolher vários meses de uma vez).
+Supported formats: the Android export (`semanticSegments`), the iPhone export (`location-history.json`) and the old Google Takeout (Semantic Location History; you can pick several months at once).
 
-## Como são contados os quilómetros
+## How kilometres are counted
 
-- Cada deslocação registada pelo Google conta uma vez, com a distância que o Google lhe atribuiu.
-- Se essa distância faltar ou for menor do que a linha reta, usa-se o comprimento do percurso.
-- Saltos de GPS impossíveis (mais de 1.300 km/h) e deslocações com menos de 50 m são ignorados.
-- Os voos são desenhados como arco, porque o Google não regista a rota.
+- Each trip Google recorded counts once, with the distance Google gave it.
+- If that distance is missing or shorter than the straight line, the length of the path is used.
+- Impossible GPS jumps (over 1,300 km/h) and trips under 50 m are ignored.
+- Flights are drawn as an arc, because Google does not record the route.
 
-## Para programadores
+## Development
 
-- `core.js`: leitura, sequência e câmara. `renderer.js`: desenho. `app.js`: página e exportação.
-- Testes: `node --test tests/`. Dados do mapa: `node tools/build-data.mjs <pasta>`.
+- `core.js`: parsing, schedule and camera. `renderer.js`: drawing. `app.js`: page and export.
+- Tests: `node --test tests/`. Map data: `node tools/build-data.mjs <folder>`.
 
-Mapas: NASA Blue Marble; Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (contém dados Copernicus Sentinel modificados, 2016 e 2017), CC BY 4.0. Nomes: GeoNames (CC BY 4.0). Fronteiras: Natural Earth. MP4: mp4-muxer (MIT). Letra: Lato (OFL).
+## License
+
+The code is under the [MIT license](LICENSE). Bundled and online resources keep their own terms:
+
+- Satellite images: NASA Blue Marble; Sentinel-2 cloudless – https://s2maps.eu by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), CC BY 4.0.
+- Place names: GeoNames, CC BY 4.0. Borders: Natural Earth, public domain.
+- mp4-muxer: MIT. Lato font: SIL Open Font License.

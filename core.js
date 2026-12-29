@@ -1,4 +1,4 @@
-/* Leitura da Linha cronológica do Google Maps, sequência temporal e câmara. Sem DOM: corre também em Node. */
+/* Google Maps Timeline parsing, animation schedule and camera. No DOM: also runs in Node. */
 (function (root) {
   'use strict';
   const RAD = Math.PI / 180;
@@ -15,9 +15,9 @@
     return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
   }
 
-  /* ---------- leitura do ficheiro ---------- */
+  /* ---------- file parsing ---------- */
 
-  // Aceita "41.1°, -8.6°" (Android), "geo:41.1,-8.6" (iPhone), {latLng}, {latitudeE7,longitudeE7}.
+  // Accepts "41.1°, -8.6°" (Android), "geo:41.1,-8.6" (iPhone), {latLng}, {latitudeE7,longitudeE7}.
   function point(v) {
     if (!v) return null;
     if (typeof v === 'object') {
@@ -35,7 +35,7 @@
     return { lat, lon };
   }
 
-  // Data no local onde a viagem aconteceu, quando o ficheiro traz o fuso; senão, no fuso do browser.
+  // Date where the trip happened when the file has the UTC offset; otherwise in the browser's time zone.
   function localDate(iso, ms) {
     if (/[+-]\d\d:?\d\d$/.test(iso)) return { y: +iso.slice(0, 4), m: +iso.slice(5, 7) - 1, d: +iso.slice(8, 10) };
     const t = new Date(ms);
@@ -44,7 +44,7 @@
 
   const isFlight = type => /FLYING|FLIGHT|AIRPLANE/i.test(type || '');
 
-  // Junta um ou vários ficheiros numa lista única de deslocações, por ordem cronológica.
+  // Merges one or more files into a single chronological list of trips.
   function parse(jsons) {
     const acts = [], pts = [], paths = [];
     let recognised = false;
@@ -78,7 +78,7 @@
     if (!recognised) throw new Error('FORMAT');
     pts.sort((a, b) => a.t - b.t);
 
-    // Alguns ficheiros só trazem percursos, sem deslocações: nesse caso cada percurso conta como uma.
+    // Some files only have paths and no activities: each path then counts as one trip.
     if (!acts.length) for (const p of paths) {
       p.mine.sort((a, b) => a.t - b.t);
       const f = p.mine[0], l = p.mine[p.mine.length - 1];
@@ -94,7 +94,7 @@
       if (seen.has(id)) continue;
       seen.add(id);
       const direct = km(a.a, a.b), hours = Math.max((a.t1 - a.t0) / 3.6e6, 1 / 60), speed = direct / hours;
-      if (direct > 50 && speed > 1300) { ignored++; continue; }           // salto de GPS impossível
+      if (direct > 50 && speed > 1300) { ignored++; continue; }           // impossible GPS jump
       const flight = isFlight(a.type) || (direct > 300 && speed > 300);
       let path = flight ? greatCircle(a.a, a.b) : [a.a, ...clean({ ...a.a, t: a.t0 }, between(pts, a.t0, a.t1), { ...a.b, t: a.t1 }), a.b];
       let len = 0;
@@ -107,7 +107,7 @@
     return { trips, ignored };
   }
 
-  // Formato antigo do Google Takeout (Semantic Location History).
+  // Old Google Takeout format (Semantic Location History).
   function oldActivity(s, acts, pts) {
     const d = s.duration || {};
     const i0 = d.startTimestamp || new Date(+d.startTimestampMs || NaN).toJSON();
@@ -132,7 +132,7 @@
     return out;
   }
 
-  // Retira picos de GPS: pontos que obrigam a um grande desvio para voltar logo ao mesmo sítio.
+  // Drops GPS spikes: points that force a long detour and come straight back.
   function clean(a, mid, b) {
     const out = [];
     let prev = a;
@@ -158,9 +158,9 @@
     return out;
   }
 
-  /* ---------- geometria projetada ---------- */
+  /* ---------- projected geometry ---------- */
 
-  // Converte para Mercator [0,1], sem saltos no antimeridiano, e prepara versões simplificadas.
+  // Converts to Mercator [0,1] without antimeridian jumps, and prepares simplified versions.
   function project(trips) {
     let last = null;
     return trips.map(t => {
@@ -196,7 +196,7 @@
     return { i: lo, x: xy[2 * lo - 2] + (xy[2 * lo] - xy[2 * lo - 2]) * f, y: xy[2 * lo - 1] + (xy[2 * lo + 1] - xy[2 * lo - 1]) * f };
   }
 
-  /* ---------- sequência ---------- */
+  /* ---------- schedule ---------- */
 
   const INTRO = 0.6, OUTRO = 3.4, LONG = 300;
 
@@ -208,7 +208,7 @@
     const weight = t => 0.3 + (t.km <= 60 ? t.km : 60 * Math.sqrt(t.km / 60));
     let sum = 0;
     for (const t of trips) if (t.km <= LONG) sum += weight(t);
-    // Poucas viagens não devem arrastar-se: no máximo ~2,5 s cada uma.
+    // A few trips should not drag on: at most ~2.5 s each.
     const left = Math.min(run - each * longs, rest * 2.5);
     let at = INTRO, acc = 0;
     for (const t of trips) {
@@ -218,7 +218,7 @@
     return { duration: at + OUTRO, runEnd: at, total: acc };
   }
 
-  // Índice da deslocação ativa no instante s.
+  // Index of the active trip at time s.
   function active(trips, s) {
     let lo = 0, hi = trips.length - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (trips[m].e <= s) lo = m + 1; else hi = m; }
@@ -229,9 +229,9 @@
     return t.km > LONG ? p * p * (3 - 2 * p) : p;
   }
 
-  /* ---------- câmara ---------- */
+  /* ---------- camera ---------- */
 
-  // Área útil do ecrã (fora do título e da margem), em frações de W×H.
+  // Usable screen area (outside the title and margins), as fractions of W×H.
   const SAFE = { x0: 0.12, x1: 0.88, y0: 0.23, y1: 0.93 };
 
   function camera(trips, plan, W, H, fps = 30) {
@@ -243,7 +243,7 @@
     for (const t of trips) grow(all, t.box);
     const fit = (b, i) => {
       const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2;
-      const minW = 16 / (40075 * Math.cos(invLat(y) * RAD));                 // nunca menos de ~16 km de largura
+      const minW = 16 / (40075 * Math.cos(invLat(y) * RAD));                 // never narrower than ~16 km
       cx[i] = x; cy[i] = y;
       ls[i] = Math.log(Math.min(sw / Math.max(b[2] - b[0], minW), sh / Math.max(b[3] - b[1], minW)));
     };
@@ -269,7 +269,7 @@
     };
     const X = smooth(cx, 0.5), Y = smooth(cy, 0.5);
     let L = smooth(ls, 0.5);
-    // Garante que o marcador nunca sai da área útil: afasta a câmara onde for preciso.
+    // Keeps the marker inside the usable area by zooming out where needed.
     const need = L.slice();
     for (let i = 0; i < n; i++) {
       const s = i / fps;
@@ -281,7 +281,7 @@
     const r = Math.round(fps * 0.3), low = need.slice();
     for (let i = 0; i < n; i++) for (let k = Math.max(0, i - r); k <= Math.min(n - 1, i + r); k++) low[i] = Math.min(low[i], need[k]);
     L = smooth(low, 0.12);
-    const minScale = W;                                                      // no máximo, o mundo inteiro
+    const minScale = W;                                                      // at most, the whole world
     return {
       fps, n,
       at(s) {

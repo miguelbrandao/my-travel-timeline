@@ -2,8 +2,8 @@
   'use strict';
   const $ = id => document.getElementById(id), { W, H, group } = Renderer;
   const canvas = $('view'), rend = Renderer.create(canvas);
-  const MODES = { IN_PASSENGER_VEHICLE: 'Carro', IN_VEHICLE: 'Carro', FLYING: 'Avião', WALKING: 'A pé', RUNNING: 'A correr', CYCLING: 'Bicicleta', IN_BUS: 'Autocarro', IN_TRAIN: 'Comboio',
-    IN_SUBWAY: 'Metro', IN_TRAM: 'Elétrico', IN_FERRY: 'Ferry', IN_TAXI: 'Táxi', MOTORCYCLING: 'Mota', IN_RAIL: 'Comboio', BOATING: 'Barco', SAILING: 'Barco', SKIING: 'Esqui', HIKING: 'A pé' };
+  const MODES = { IN_PASSENGER_VEHICLE: 'Car', IN_VEHICLE: 'Car', FLYING: 'Plane', WALKING: 'Walking', RUNNING: 'Running', CYCLING: 'Bicycle', IN_BUS: 'Bus', IN_TRAIN: 'Train',
+    IN_SUBWAY: 'Subway', IN_TRAM: 'Tram', IN_FERRY: 'Ferry', IN_TAXI: 'Taxi', MOTORCYCLING: 'Motorcycle', IN_RAIL: 'Train', BOATING: 'Boat', SAILING: 'Boat', SKIING: 'Skiing', HIKING: 'Walking' };
   const FPS = 30;
   let all = null, scene = null, now = 0, playing = false, job = 0, exporting = null, titleEdited = false, ready = false, loads = 0, reading = false, raf = 0;
 
@@ -11,13 +11,13 @@
   const status = msg => { $('status').textContent = msg; };
   const tick = () => new Promise(r => setTimeout(r, 30));
 
-  /* ---------- ficheiro ---------- */
+  /* ---------- file ---------- */
 
   async function open(files) {
     if (!files.length || exporting) return;
     const mine = ++loads;
     reading = true; buttons(); fail('');
-    $('dropHint').textContent = 'A ler…';
+    $('dropHint').textContent = 'Reading…';
     await tick();
     try {
       const jsons = [];
@@ -26,18 +26,18 @@
       }
       if (mine !== loads) return;
       reading = false;
-      show(jsons, files.length === 1 ? files[0].name : `${files.length} ficheiros`, false);
+      show(jsons, files.length === 1 ? files[0].name : `${files.length} files`, false);
     } catch (e) {
       if (mine !== loads) return;
       reading = false; buttons();
-      $('dropHint').textContent = 'ou arrastá-lo para aqui';
+      $('dropHint').textContent = 'or drag it here';
       fail({
-        JSON: 'Não foi possível ler este ficheiro como JSON. Se for um .zip, extrai-o primeiro; se vier incompleto, exporta-o de novo.',
-        FORMAT: 'Este JSON não parece ser da Linha cronológica do Google Maps. Vê em baixo onde o exportar.',
-        RECORDS: 'Este é o ficheiro Records.json, que só traz pontos soltos. Usa a exportação da Linha cronológica feita no telemóvel.',
-        EMPTY: 'O ficheiro foi lido, mas não tem deslocações registadas.'
-      }[e.message] || 'Ocorreu um erro ao ler o ficheiro: ' + e.message);
-      if (!all) $('help').hidden = false;
+        JSON: 'This file could not be read as JSON. If it is a .zip, extract it first; if it is incomplete, export it again.',
+        FORMAT: 'This JSON does not look like a Google Maps Timeline export. See below where to export it.',
+        RECORDS: 'This is Records.json, which only has loose points. Use the Timeline export made on your phone.',
+        EMPTY: 'The file was read, but it has no recorded trips.'
+      }[e.message] || 'Something went wrong while reading the file: ' + e.message);
+      $('help').hidden = false;
     }
   }
 
@@ -50,8 +50,8 @@
     const years = [...count.keys()].sort((a, b) => b - a);
     $('year').replaceChildren(...years.map(y => new Option(y, y)));
     $('year').value = count.has(2026) ? 2026 : years[0];
-    $('dropTitle').textContent = demo ? 'Escolher o meu ficheiro JSON' : name;
-    $('dropHint').textContent = demo ? 'ou arrastá-lo para aqui' : 'Escolher outro ficheiro';
+    $('dropTitle').textContent = demo ? 'Choose my JSON file' : name;
+    $('dropHint').textContent = demo ? 'or drag it here' : 'Choose another file';
     $('drop').classList.add('small');
     $('demoNote').hidden = !demo; $('help').hidden = !demo; $('demo').hidden = demo;
     $('controls').hidden = $('player').hidden = false; $('empty').hidden = true;
@@ -59,9 +59,9 @@
     build();
   }
 
-  /* ---------- preparação ---------- */
+  /* ---------- preparation ---------- */
 
-  const defaultTitle = () => `As minhas viagens em ${$('year').value}`;
+  const defaultTitle = () => `My Travel Timeline ${$('year').value}`;
 
   async function build() {
     const mine = ++job, year = +$('year').value;
@@ -79,7 +79,7 @@
     const bad = await Renderer.preload(cam, plan.duration, p => { if (mine === job) $('bar').value = p; }, () => mine !== job);
     if (bad === null || mine !== job) return;
     $('loading').hidden = true; setReady(true);
-    if (bad) status(`Faltam ${bad} imagens de satélite (sem ligação ou servidor ocupado). Muda a duração para tentar de novo.`);
+    if (bad) status(`${bad} satellite images are missing (offline or server busy). Change the length to try again.`);
     paint(); setPlaying(true);
   }
   function setReady(v) { ready = v; buttons(); }
@@ -90,10 +90,10 @@
   }
 
   function summary(trips, plan) {
-    $('summary').textContent = `${group(plan.total)} km em ${group(trips.length)} ${trips.length === 1 ? 'deslocação' : 'deslocações'}`;
+    $('summary').textContent = `${group(plan.total)} km in ${group(trips.length)} ${trips.length === 1 ? 'trip' : 'trips'}`;
     const by = new Map();
     for (const t of trips) {
-      const n = t.flight ? 'Avião' : MODES[String(t.type).toUpperCase().replace(/[ -]/g, '_')] || 'Outros';
+      const n = t.flight ? 'Plane' : MODES[String(t.type).toUpperCase().replace(/[ -]/g, '_')] || 'Other';
       const e = by.get(n) || by.set(n, [0, 0]).get(n); e[0]++; e[1] += t.km;
     }
     $('modes').tBodies[0].replaceChildren(...[...by].sort((a, b) => b[1][1] - a[1][1]).slice(0, 6).map(([n, [c, d]]) => {
@@ -103,7 +103,7 @@
     }));
   }
 
-  /* ---------- reprodução ---------- */
+  /* ---------- playback ---------- */
 
   function paint() {
     rend.draw(now);
@@ -121,10 +121,10 @@
     if (v && !playing) { if (now >= scene.plan.duration) now = 0; prev = performance.now(); raf = requestAnimationFrame(frame); }
     if (!v) cancelAnimationFrame(raf);
     playing = v;
-    $('play').textContent = v ? '❚❚' : '▶'; $('play').setAttribute('aria-label', v ? 'Pausar' : 'Reproduzir');
+    $('play').textContent = v ? '❚❚' : '▶'; $('play').setAttribute('aria-label', v ? 'Pause' : 'Play');
   }
 
-  /* ---------- exportação ---------- */
+  /* ---------- export ---------- */
 
   function save(blob, name) {
     const a = document.createElement('a');
@@ -133,13 +133,13 @@
   }
 
   async function encode(onProgress, cancelled) {
-    if (!('VideoEncoder' in window)) throw new Error('Este browser não consegue criar MP4. Abre a página no Chrome ou no Edge.');
+    if (!('VideoEncoder' in window)) throw new Error('This browser cannot create MP4 files. Open the page in Chrome or Edge.');
     let config = null;
     for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
       const c = { codec, width: W, height: H, bitrate: 10e6, framerate: FPS };
       if ((await VideoEncoder.isConfigSupported(c)).supported) { config = c; break; }
     }
-    if (!config) throw new Error('Este browser não suporta vídeo H.264. Abre a página no Chrome ou no Edge.');
+    if (!config) throw new Error('This browser does not support H.264 video. Open the page in Chrome or Edge.');
     const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' });
     let error = null;
     const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { error = e; } });
@@ -167,19 +167,19 @@
     const me = exporting = { cancel: false }, back = now;
     setPlaying(false);
     buttons();
-    $('export').textContent = 'Cancelar';
+    $('export').textContent = 'Cancel';
     try {
-      const blob = await encode(p => status(`A criar o vídeo: ${Math.round(p * 100)}%`), () => me.cancel);
-      if (blob) { save(blob, `viagens-${scene.year}.mp4`); status(`Vídeo guardado nas transferências (${(blob.size / 1e6).toFixed(0)} MB).`); window.lastExport = blob; }
-      else status('Exportação cancelada.');
-    } catch (e) { status('Não foi possível criar o vídeo. ' + e.message); }
+      const blob = await encode(p => status(`Creating the video: ${Math.round(p * 100)}%`), () => me.cancel);
+      if (blob) { save(blob, `travels-${scene.year}.mp4`); status(`Video saved to your downloads (${(blob.size / 1e6).toFixed(0)} MB).`); window.lastExport = blob; }
+      else status('Export cancelled.');
+    } catch (e) { status('The video could not be created. ' + e.message); }
     exporting = null;
     buttons();
-    $('export').textContent = 'Exportar vídeo MP4';
+    $('export').textContent = 'Export MP4 video';
     now = back; paint();
   }
 
-  /* ---------- eventos ---------- */
+  /* ---------- events ---------- */
 
   $('file').addEventListener('change', e => { open([...e.target.files]); e.target.value = ''; });
   for (const ev of ['dragenter', 'dragover']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); });
@@ -198,6 +198,6 @@
   $('export').addEventListener('click', exportVideo);
   $('png').addEventListener('click', () => {
     setPlaying(false); now = scene.plan.duration; paint();
-    canvas.toBlob(b => save(b, `viagens-${scene.year}.png`), 'image/png');
+    canvas.toBlob(b => save(b, `travels-${scene.year}.png`), 'image/png');
   });
 })();
