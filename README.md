@@ -2,7 +2,7 @@
 
 Transforma a Linha cronológica do Google Maps num vídeo vertical (1080×1920) com as deslocações de um ano.
 
-1. Abre https://miguelbrandao.github.io/as-minhas-viagens/ no Chrome ou no Edge. Também funciona sem servidor: descarrega o repositório e faz duplo clique em `index.html`.
+1. Abre https://www.miguelbrandao.me/as-minhas-viagens/ no Chrome ou no Edge. Também funciona sem servidor: descarrega o repositório e faz duplo clique em `index.html`.
 2. Escolhe ou arrasta o JSON exportado do telemóvel.
 3. Ajusta ano, duração e título, e carrega em **Exportar vídeo MP4**.
 
