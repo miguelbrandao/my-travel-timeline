@@ -1,4 +1,4 @@
-/* Interface and video text. Follows the browser language: Portuguese or English, English otherwise. */
+/* Interface and video text. The reader's choice wins, then the browser language, then English. */
 (function (root) {
   'use strict';
   const en = {
@@ -12,7 +12,7 @@
     demoNote: 'You are looking at made-up data. Choose your file to see your own trips.',
     year: 'Year', length: 'Length', videoTitleLabel: 'Title in the video', export: 'Export MP4 video', cancel: 'Cancel', png: 'Save final image',
     privacy: 'Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who only learn which map areas were requested.',
-    canvas: 'Animated map of the trips', empty: 'The video appears here', preparing: 'Preparing the map…', play: 'Play', pause: 'Pause', seek: 'Position in the video',
+    languages: 'Language', canvas: 'Animated map of the trips', empty: 'The video appears here', preparing: 'Preparing the map…', play: 'Play', pause: 'Pause', seek: 'Position in the video',
     errors: {
       JSON: 'This file could not be read as JSON. If it is a .zip, extract it first; if it is incomplete, export it again.',
       FORMAT: 'This JSON does not look like a Google Maps Timeline export. See below where to export it.',
@@ -38,7 +38,7 @@
     demoNote: 'Estás a ver dados inventados. Escolhe o teu ficheiro para veres as tuas viagens.',
     year: 'Ano', length: 'Duração', videoTitleLabel: 'Título no vídeo', export: 'Exportar vídeo MP4', cancel: 'Cancelar', png: 'Guardar imagem final',
     privacy: 'O teu ficheiro é lido só neste browser e não é enviado para lado nenhum. As imagens de satélite vêm da NASA e da EOX, que ficam a saber apenas que zonas do mapa foram pedidas.',
-    canvas: 'Animação das viagens no mapa', empty: 'O vídeo aparece aqui', preparing: 'A preparar o mapa…', play: 'Reproduzir', pause: 'Pausar', seek: 'Posição no vídeo',
+    languages: 'Idioma', canvas: 'Animação das viagens no mapa', empty: 'O vídeo aparece aqui', preparing: 'A preparar o mapa…', play: 'Reproduzir', pause: 'Pausar', seek: 'Posição no vídeo',
     errors: {
       JSON: 'Não foi possível ler este ficheiro como JSON. Se for um .zip, extrai-o primeiro; se vier incompleto, exporta-o de novo.',
       FORMAT: 'Este JSON não parece ser da Linha cronológica do Google Maps. Vê em baixo onde o exportar.',
@@ -56,10 +56,16 @@
   const pick = langs => langs.map(l => l.slice(0, 2).toLowerCase()).find(l => l === 'pt' || l === 'en') || 'en';
   if (typeof module !== 'undefined') { module.exports = { en, pt, pick }; return; }
 
-  root.LANG = pick(navigator.languages || [navigator.language]);
-  root.T = { en, pt }[root.LANG];
-  document.documentElement.lang = root.LANG === 'pt' ? 'pt-PT' : 'en';
-  document.title = T.title;
-  for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t];
-  for (const e of document.querySelectorAll('[data-label]')) e.setAttribute('aria-label', T[e.dataset.label]);
+  root.setLanguage = lang => {
+    root.LANG = lang;
+    root.T = { en, pt }[lang];
+    document.documentElement.lang = lang === 'pt' ? 'pt-PT' : 'en';
+    document.title = T.title;
+    for (const e of document.querySelectorAll('[data-t]')) e.textContent = T[e.dataset.t];
+    for (const e of document.querySelectorAll('[data-label]')) e.setAttribute('aria-label', T[e.dataset.label]);
+    for (const e of document.querySelectorAll('[data-lang]')) e.setAttribute('aria-pressed', e.dataset.lang === lang);
+  };
+  let saved = null;
+  try { saved = localStorage.getItem('lang'); } catch (e) { /* storage blocked: follow the browser */ }
+  setLanguage(pick([saved || '', ...(navigator.languages || [navigator.language])]));
 })(typeof window !== 'undefined' ? window : globalThis);

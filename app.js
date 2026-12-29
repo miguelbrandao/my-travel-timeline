@@ -7,8 +7,11 @@
   const FPS = 30;
   let all = null, scene = null, now = 0, playing = false, job = 0, exporting = null, titleEdited = false, ready = false, loads = 0, reading = false, raf = 0;
 
-  const fail = msg => { $('error').textContent = msg; $('error').hidden = !msg; };
-  const status = msg => { $('status').textContent = msg; };
+  // Messages are kept as functions so they can be shown again in the other language.
+  const none = () => '';
+  let errorText = none, statusText = none;
+  const fail = f => { errorText = f; $('error').textContent = f(); $('error').hidden = f === none; };
+  const status = f => { statusText = f; $('status').textContent = f(); };
   const tick = () => new Promise(r => setTimeout(r, 30));
 
   /* ---------- file ---------- */
@@ -16,8 +19,7 @@
   async function open(files) {
     if (!files.length || exporting) return;
     const mine = ++loads;
-    reading = true; buttons(); fail('');
-    $('dropHint').textContent = T.reading;
+    reading = true; buttons(); fail(none); dropText();
     await tick();
     try {
       const jsons = [];
@@ -26,12 +28,12 @@
       }
       if (mine !== loads) return;
       reading = false;
-      show(jsons, files.length === 1 ? files[0].name : T.files(files.length), false);
+      show(jsons, () => files.length === 1 ? files[0].name : T.files(files.length), false);
     } catch (e) {
       if (mine !== loads) return;
       reading = false; buttons();
-      $('dropHint').textContent = T.drag;
-      fail(T.errors[e.message] || T.readError + e.message);
+      dropText();
+      fail(() => T.errors[e.message] || T.readError + e.message);
       $('help').hidden = false;
     }
   }
@@ -39,14 +41,13 @@
   function show(jsons, name, demo) {
     const data = Core.parse(jsons);
     if (!data.trips.length) throw new Error('EMPTY');
-    all = { ...data, demo };
+    all = { ...data, demo, name };
     const count = new Map();
     for (const t of data.trips) count.set(t.date.y, (count.get(t.date.y) || 0) + 1);
     const years = [...count.keys()].sort((a, b) => b - a);
     $('year').replaceChildren(...years.map(y => new Option(y, y)));
     $('year').value = count.has(2026) ? 2026 : years[0];
-    $('dropTitle').textContent = demo ? T.chooseMine : name;
-    $('dropHint').textContent = demo ? T.drag : T.chooseOther;
+    dropText();
     $('drop').classList.add('small');
     $('demoNote').hidden = !demo; $('help').hidden = !demo; $('demo').hidden = demo;
     $('controls').hidden = $('player').hidden = false; $('empty').hidden = true;
@@ -54,8 +55,24 @@
     build();
   }
 
+  function dropText() {
+    $('dropTitle').textContent = !all ? T.choose : all.demo ? T.chooseMine : all.name();
+    $('dropHint').textContent = reading ? T.reading : !all || all.demo ? T.drag : T.chooseOther;
+  }
+
+  function switchLanguage(lang) {
+    setLanguage(lang);
+    try { localStorage.setItem('lang', lang); } catch (e) { /* storage blocked: lasts until reload */ }
+    dropText(); fail(errorText); status(statusText); playLabel();
+    if (!scene) return;
+    if (!titleEdited) { $('title').value = defaultTitle(); setTitle(); }
+    summary(scene.trips, scene.plan);
+    if (ready && !playing) paint();
+  }
+
   /* ---------- preparation ---------- */
 
+  const setTitle = () => { scene.title = $('title').value; rend.setTitle(scene.title); };
   const defaultTitle = () => T.videoTitle($('year').value);
 
   async function build() {
@@ -67,14 +84,14 @@
     scene = { trips, plan, cam, year, title: $('title').value };
     rend.setScene(scene);
     summary(trips, plan);
-    status(''); now = 0; $('seek').max = plan.duration;
+    status(none); now = 0; $('seek').max = plan.duration;
     $('loading').hidden = false; $('bar').value = 0;
     await Promise.all(['900 20px Lato', '700 20px Lato'].map(f => document.fonts.load(f))).catch(() => {});
     if (mine !== job) return;
     const bad = await Renderer.preload(cam, plan.duration, p => { if (mine === job) $('bar').value = p; }, () => mine !== job);
     if (bad === null || mine !== job) return;
     $('loading').hidden = true; setReady(true);
-    if (bad) status(T.missing(bad));
+    if (bad) status(() => T.missing(bad));
     paint(); setPlaying(true);
   }
   function setReady(v) { ready = v; buttons(); }
@@ -82,6 +99,7 @@
     $('export').disabled = !ready || reading;
     for (const id of ['png', 'play', 'seek']) $(id).disabled = !ready || !!exporting;
     for (const id of ['year', 'duration', 'title', 'file', 'demo']) $(id).disabled = !!exporting;
+    for (const b of document.querySelectorAll('[data-lang]')) b.disabled = !!exporting;
   }
 
   function summary(trips, plan) {
@@ -116,8 +134,9 @@
     if (v && !playing) { if (now >= scene.plan.duration) now = 0; prev = performance.now(); raf = requestAnimationFrame(frame); }
     if (!v) cancelAnimationFrame(raf);
     playing = v;
-    $('play').textContent = v ? '❚❚' : '▶'; $('play').setAttribute('aria-label', v ? T.pause : T.play);
+    playLabel();
   }
+  function playLabel() { $('play').textContent = playing ? '❚❚' : '▶'; $('play').setAttribute('aria-label', playing ? T.pause : T.play); }
 
   /* ---------- export ---------- */
 
@@ -129,13 +148,13 @@
   }
 
   async function encode(onProgress, cancelled) {
-    if (!('VideoEncoder' in window)) throw new Error(T.noMp4);
+    if (!('VideoEncoder' in window)) throw new Error('noMp4');
     let config = null;
     for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
       const c = { codec, width: W, height: H, bitrate: 10e6, framerate: FPS };
       if ((await VideoEncoder.isConfigSupported(c)).supported) { config = c; break; }
     }
-    if (!config) throw new Error(T.noH264);
+    if (!config) throw new Error('noH264');
     const muxer = new Mp4Muxer.Muxer({ target: new Mp4Muxer.ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H, frameRate: FPS }, fastStart: 'in-memory' });
     let error = null;
     const enc = new VideoEncoder({ output: (c, m) => muxer.addVideoChunk(c, m), error: e => { error = e; } });
@@ -165,10 +184,10 @@
     buttons();
     $('export').textContent = T.cancel;
     try {
-      const blob = await encode(p => status(T.creating(Math.round(p * 100))), () => me.cancel);
-      if (blob) { save(blob, fileName('.mp4')); status(T.saved((blob.size / 1e6).toFixed(0))); window.lastExport = blob; }
-      else status(T.cancelled);
-    } catch (e) { status(T.failed + e.message); }
+      const blob = await encode(p => status(() => T.creating(Math.round(p * 100))), () => me.cancel);
+      if (blob) { save(blob, fileName('.mp4')); status(() => T.saved((blob.size / 1e6).toFixed(0))); window.lastExport = blob; }
+      else status(() => T.cancelled);
+    } catch (e) { status(() => T.failed + (T[e.message] || e.message)); }
     exporting = null;
     buttons();
     $('export').textContent = T.export;
@@ -181,14 +200,15 @@
   for (const ev of ['dragenter', 'dragover']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('over'); });
   for (const ev of ['dragleave', 'drop']) addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('over'); });
   addEventListener('drop', e => open([...e.dataTransfer.files]));
-  $('demo').addEventListener('click', () => { loads++; reading = false; fail(''); show([demoTimeline()], '', true); });
+  $('demo').addEventListener('click', () => { loads++; reading = false; fail(none); show([demoTimeline()], none, true); });
   $('year').addEventListener('change', build);
   $('duration').addEventListener('change', build);
   $('title').addEventListener('input', () => {
     titleEdited = $('title').value !== defaultTitle();
-    scene.title = $('title').value; rend.setTitle(scene.title);
+    setTitle();
     if (ready && !playing) paint();
   });
+  for (const b of document.querySelectorAll('[data-lang]')) b.addEventListener('click', () => switchLanguage(b.dataset.lang));
   $('play').addEventListener('click', () => setPlaying(!playing));
   $('seek').addEventListener('input', () => { setPlaying(false); now = +$('seek').value; paint(); });
   $('export').addEventListener('click', exportVideo);

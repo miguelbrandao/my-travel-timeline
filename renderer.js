@@ -125,7 +125,7 @@
 
   const places = window.PLACES.split('\n').map(l => {
     const [name, lat, lon, pop, z, pt] = l.split('|');
-    return { name: LANG === 'pt' && pt || name, lat: +lat, lon: +lon, pop: +pop, z: +z, x: Core.mercX(+lon), y: Core.mercY(+lat) };
+    return { en: name, pt: pt || name, lat: +lat, lon: +lon, pop: +pop, z: +z, x: Core.mercX(+lon), y: Core.mercY(+lat) };
   });
   const borders = window.BORDERS.map(l => {
     const xy = new Float64Array(l.length);
@@ -256,8 +256,8 @@
         for (const u of wraps) {
           const x = p.x * u.scale - u.left, y = p.y * u.scale - u.top;
           if (x < 10 || x > W - 40 || y < 380 || y > H - 90) continue;
-          const major = scene.top.has(p), name = major ? p.name.toUpperCase() : p.name;
-          if (!p.w || p.wm !== major) { g.font = font(major); p.w = g.measureText(name).width; p.wm = major; }
+          const major = scene.top.has(p), name = label(p, major);
+          if (p.measured !== name) { g.font = font(major); p.w = g.measureText(name).width; p.measured = name; }
           const side = x + p.w + 24 > W ? -1 : 1;
           const box = side > 0 ? [x - 14, y - 26, x + p.w + 34, y + 26] : [x - p.w - 34, y - 26, x + 14, y + 26];
           if (taken.some(b => b[0] < box[2] && b[2] > box[0] && b[1] < box[3] && b[3] > box[1])) return;
@@ -276,9 +276,10 @@
         const major = scene.top.has(p);
         g.globalAlpha = f.a * 0.9; g.fillStyle = '#fff';
         g.beginPath(); g.arc(f.x, f.y, major ? 5 : 3, 0, 7); g.fill();
-        text(major ? p.name.toUpperCase() : p.name, f.x + f.side * 14, f.y + 9, font(major), f.side > 0 ? 'left' : 'right', f.a * (major ? 1 : 0.8));
+        text(label(p, major), f.x + f.side * 14, f.y + 9, font(major), f.side > 0 ? 'left' : 'right', f.a * (major ? 1 : 0.8));
       }
     }
+    const label = (p, major) => major ? p[LANG].toUpperCase() : p[LANG];
     const font = major => major ? '700 31px Lato' : '700 25px Lato';
 
     return { setScene, draw, setTitle: t => { if (scene) scene.title = t; } };

@@ -22,7 +22,7 @@
 - 🔢 **Running kilometre counter**, plus totals by means of transport
 - 🎬 **MP4 export** at 1080×1920, ready for Reels, Stories or TikTok
 - 🔒 **Private**: your file is read in your browser and never uploaded
-- 🌍 **Portuguese and English**, following your browser's language
+- 🌍 **Portuguese and English**, following your browser's language, with a switch to change it
 
 ## How to use it
 
