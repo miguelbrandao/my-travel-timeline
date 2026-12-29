@@ -237,7 +237,7 @@
   /* ---------- camera ---------- */
 
   // Usable screen area (outside the title and margins), as fractions of W×H.
-  const SAFE = { x0: 0.12, x1: 0.88, y0: 0.23, y1: 0.93 };
+  const SAFE = { x0: 0.12, x1: 0.88, y0: 0.29, y1: 0.93 };
 
   function camera(trips, plan, W, H, fps = 30) {
     const n = Math.ceil(plan.duration * fps) + 1;

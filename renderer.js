@@ -3,6 +3,7 @@
   'use strict';
   const W = 1080, H = 1920;
   const COLORS = ['#ff7a2f', '#3ddc5a', '#e85be8', '#4d6bff', '#ffd23f', '#ff4b3e', '#3fd8e8', '#b4f03c', '#a04dff', '#2fe0a0', '#ff5c9a', '#3f9dff'];
+  const ACCENT = '#ffd23f';
   const LAYERS = {
     // Wide shots. "dim" darkens the imagery so the lines stand out.
     bm: { max: 8, dim: 'rgba(3,8,18,.52)', url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/${z}/${y}/${x}.jpg` },
@@ -196,7 +197,7 @@
 
     function draw(s) {
       if (!scene) return;
-      const { trips, plan, cam, title, year } = scene, v = cam.at(s);
+      const { trips, plan, cam } = scene, v = cam.at(s);
       const dt = s - lastS, snap = dt < 0 || dt > 0.3; lastS = s;
       g.globalAlpha = 1; g.fillStyle = '#050b16'; g.fillRect(0, 0, W, H);
       g.imageSmoothingQuality = 'high';
@@ -239,24 +240,44 @@
         if (started) text(`+${group(Math.max(1, t.km * p))} km`, x, y + 56, '700 34px Lato', 'center', 1);
       }
 
-      const top = g.createLinearGradient(0, 0, 0, 470);
-      top.addColorStop(0, 'rgba(3,8,18,.78)'); top.addColorStop(0.65, 'rgba(3,8,18,.5)'); top.addColorStop(1, 'rgba(3,8,18,0)');
-      g.fillStyle = top; g.fillRect(0, 0, W, 470);
-      text(`${group(total)} km`, W / 2, 168, '900 112px Lato', 'center', 1);
-      const sub = over ? `${T.trips(trips.length, group(trips.length))}  ·  ${year}` : `${T.months[trip.date.m]} ${trip.date.y}`;
-      text(sub, W / 2, 226, '700 40px Lato', 'center', 1);
-      let size = 74; const serif = px => `700 ${px}px "Times New Roman", Times, serif`;
-      g.font = serif(size);
-      const wide = g.measureText(title).width;
-      if (wide > 960) size *= 960 / wide;
-      text(title, W / 2, 312, serif(size), 'center', 1);
+      header(total, over, trip.date, last);
       text(CREDIT, W / 2, H - 40, '700 19px Lato', 'center', 0.7);
     }
 
-    function text(str, x, y, font, align, alpha) {
+    // Title, distance and one bar per month that grows with the trips.
+    function header(total, over, date, done) {
+      const { trips, plan, title, year } = scene, x = 80, w = W - 2 * x;
+      const shade = g.createLinearGradient(0, 0, 0, 680);
+      shade.addColorStop(0, 'rgba(3,8,18,.8)'); shade.addColorStop(0.6, 'rgba(3,8,18,.58)'); shade.addColorStop(1, 'rgba(3,8,18,0)');
+      g.fillStyle = shade; g.fillRect(0, 0, W, 680);
+
+      const width = (str, font) => { g.font = font; return g.measureText(str).width; };
+      const lato = (weight, px) => `${weight} ${px}px Lato`;
+      text(title, x, 208, lato(700, 48 * Math.min(1, w / width(title, lato(700, 48)))), 'left', 1);
+      // Sized for the final values, so the number never changes size while it counts.
+      const end = T.trips(trips.length, group(trips.length)) + (title.includes(year) ? '' : `  ·  ${year}`);
+      const room = w - width(end, lato(700, 40)) - 130, size = Math.min(136, 136 * room / width(group(plan.total), lato(900, 136)));
+      text(group(total), x - 4, 346, lato(900, size), 'left', 1);
+      text('km', x + width(group(total), lato(900, size)) + 12, 346, lato(700, size * 0.44), 'left', 1);
+      text(over ? end : `${T.months[date.m]} ${date.y}`, x + w, 346, lato(700, 40), 'right', 1);
+
+      const all = new Array(12).fill(0), now = new Array(12).fill(0);
+      trips.forEach((t, i) => { all[t.date.m] += t.km; if (i < done) now[t.date.m] += t.km; });
+      if (!over) now[date.m] += total - trips[done].before;
+      const base = 496, tall = 112, step = w / 12, max = Math.max(...all);
+      for (let m = 0; m < 12; m++) {
+        const left = x + m * step + 4, bar = step - 8, h = now[m] ? Math.max(6, tall * now[m] / max) : 0, on = !over && m === date.m;
+        g.fillStyle = 'rgba(255,255,255,.22)'; g.fillRect(left, base - 4, bar, 4);
+        g.fillStyle = on || over ? ACCENT : 'rgba(255,255,255,.88)';
+        g.beginPath(); g.roundRect(left, base - h, bar, h, [5, 5, 0, 0]); g.fill();
+        text(T.months[m][0].toUpperCase(), left + bar / 2, base + 36, lato(700, 27), 'center', on ? 1 : 0.82, on ? ACCENT : '#fff');
+      }
+    }
+
+    function text(str, x, y, font, align, alpha, fill = '#fff') {
       g.font = font; g.textAlign = align; g.globalAlpha = alpha;
       g.shadowColor = 'rgba(0,0,0,.85)'; g.shadowBlur = 8; g.shadowOffsetY = 2;
-      g.fillStyle = '#fff'; g.fillText(str, x, y);
+      g.fillStyle = fill; g.fillText(str, x, y);
       g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetY = 0; g.globalAlpha = 1;
     }
 
@@ -265,7 +286,7 @@
       const consider = p => {
         for (const u of wraps) {
           const x = p.x * u.scale - u.left, y = p.y * u.scale - u.top;
-          if (x < 10 || x > W - 40 || y < 380 || y > H - 90) continue;
+          if (x < 10 || x > W - 40 || y < 575 || y > H - 90) continue;
           const major = scene.top.has(p), name = label(p, major);
           if (p.measured !== name) { g.font = font(major); p.w = g.measureText(name).width; p.measured = name; }
           const side = x + p.w + 24 > W ? -1 : 1;

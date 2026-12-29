@@ -44,7 +44,7 @@ const check = (trips, dur) => {
     const t = trips[Core.active(trips, s)], h = Core.pointAt(t, Core.progress(t, s)), v = cam.at(s);
     const x = h.x * v.scale - v.left, y = h.y * v.scale - v.top;
     assert.ok(isFinite(x) && isFinite(y));
-    if (x < 20 || x > 1060 || y < 330 || y > 1860) out++;
+    if (x < 20 || x > 1060 || y < 500 || y > 1860) out++;
   }
   assert.ok(out / n < 0.01, `marker off screen in ${out}/${n} instants`);
   return { trips, plan, cam };

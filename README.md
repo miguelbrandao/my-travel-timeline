@@ -10,7 +10,7 @@
 [![Vibe coded](https://img.shields.io/badge/vibe_coded-%E2%9C%A8-a04dff?style=for-the-badge)](https://en.wikipedia.org/wiki/Vibe_coding)
 [![MIT license](https://img.shields.io/badge/license-MIT-3ddc5a?style=for-the-badge)](LICENSE)
 
-<img src="docs/preview.gif" width="320" alt="Animated preview with made-up trips: coloured routes appear over a dark satellite map while a kilometre counter climbs to 13,654 km">
+<img src="docs/preview.gif" width="320" alt="Animated preview with made-up trips: coloured routes appear over a dark satellite map while a kilometre counter climbs to 13,654 km and a bar grows for each month">
 
 <sub>Sample data, sped up 2.5×</sub>
 
@@ -20,6 +20,7 @@
 
 - 🗺️ **Every trip on a satellite map**, each in its own colour, with a camera that follows you
 - 🔢 **Running kilometre counter**, plus totals by means of transport
+- 📊 **Your year in twelve bars**: one per month, growing with the kilometres you travel
 - 🎬 **MP4 export** at 1080×1920, ready for Reels, Stories or TikTok
 - 🔒 **Private**: your file is read in your browser and never uploaded
 - 🌍 **Portuguese and English**, following your browser's language, with a switch to change it
