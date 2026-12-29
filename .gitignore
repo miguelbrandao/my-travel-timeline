@@ -1,0 +1,5 @@
+# Exportações da Linha cronológica são dados pessoais: nunca entram no repositório
+*.json
+*.zip
+*.mp4
+.DS_Store
