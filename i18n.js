@@ -24,7 +24,7 @@
     trips: (n, s) => `${s} ${n === 1 ? 'trip' : 'trips'}`, summary: (km, trips) => `${km} km in ${trips}`,
     noMp4: 'This browser cannot create MP4 files. Open the page in Chrome or Edge.', noH264: 'This browser does not support H.264 video. Open the page in Chrome or Edge.',
     creating: p => `Creating the video: ${p}%`, saved: mb => `Video saved to your downloads (${mb} MB).`, cancelled: 'Export cancelled.', failed: 'The video could not be created. ',
-    file: 'travels', thousands: ',', months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    file: 'travels', sample: 'sample-data', thousands: ',', months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
     modes: { car: 'Car', plane: 'Plane', walk: 'Walking', run: 'Running', bike: 'Bicycle', bus: 'Bus', train: 'Train', subway: 'Subway', tram: 'Tram', ferry: 'Ferry', taxi: 'Taxi', moto: 'Motorcycle', boat: 'Boat', ski: 'Skiing', other: 'Other' }
   };
   const pt = {
@@ -50,7 +50,7 @@
     trips: (n, s) => `${s} ${n === 1 ? 'deslocação' : 'deslocações'}`, summary: (km, trips) => `${km} km em ${trips}`,
     noMp4: 'Este browser não consegue criar MP4. Abre a página no Chrome ou no Edge.', noH264: 'Este browser não suporta vídeo H.264. Abre a página no Chrome ou no Edge.',
     creating: p => `A criar o vídeo: ${p}%`, saved: mb => `Vídeo guardado nas transferências (${mb} MB).`, cancelled: 'Exportação cancelada.', failed: 'Não foi possível criar o vídeo. ',
-    file: 'viagens', thousands: '.', months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
+    file: 'viagens', sample: 'dados-de-exemplo', thousands: '.', months: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'],
     modes: { car: 'Carro', plane: 'Avião', walk: 'A pé', run: 'A correr', bike: 'Bicicleta', bus: 'Autocarro', train: 'Comboio', subway: 'Metro', tram: 'Elétrico', ferry: 'Ferry', taxi: 'Táxi', moto: 'Mota', boat: 'Barco', ski: 'Esqui', other: 'Outros' }
   };
   const pick = langs => langs.map(l => l.slice(0, 2).toLowerCase()).find(l => l === 'pt' || l === 'en') || 'en';

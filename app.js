@@ -39,7 +39,7 @@
   function show(jsons, name, demo) {
     const data = Core.parse(jsons);
     if (!data.trips.length) throw new Error('EMPTY');
-    all = data;
+    all = { ...data, demo };
     const count = new Map();
     for (const t of data.trips) count.set(t.date.y, (count.get(t.date.y) || 0) + 1);
     const years = [...count.keys()].sort((a, b) => b - a);
@@ -121,6 +121,7 @@
 
   /* ---------- export ---------- */
 
+  const fileName = ext => [T.file, scene.year, ...(all.demo ? [T.sample] : [])].join('-') + ext;
   function save(blob, name) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name; a.click();
@@ -165,7 +166,7 @@
     $('export').textContent = T.cancel;
     try {
       const blob = await encode(p => status(T.creating(Math.round(p * 100))), () => me.cancel);
-      if (blob) { save(blob, `${T.file}-${scene.year}.mp4`); status(T.saved((blob.size / 1e6).toFixed(0))); window.lastExport = blob; }
+      if (blob) { save(blob, fileName('.mp4')); status(T.saved((blob.size / 1e6).toFixed(0))); window.lastExport = blob; }
       else status(T.cancelled);
     } catch (e) { status(T.failed + e.message); }
     exporting = null;
@@ -193,6 +194,6 @@
   $('export').addEventListener('click', exportVideo);
   $('png').addEventListener('click', () => {
     setPlaying(false); now = scene.plan.duration; paint();
-    canvas.toBlob(b => save(b, `${T.file}-${scene.year}.png`), 'image/png');
+    canvas.toBlob(b => save(b, fileName('.png')), 'image/png');
   });
 })();
