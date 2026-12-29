@@ -3,7 +3,6 @@
   'use strict';
   const W = 1080, H = 1920;
   const COLORS = ['#ff7a2f', '#3ddc5a', '#e85be8', '#4d6bff', '#ffd23f', '#ff4b3e', '#3fd8e8', '#b4f03c', '#a04dff', '#2fe0a0', '#ff5c9a', '#3f9dff'];
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const LAYERS = {
     // Wide shots. "dim" darkens the imagery so the lines stand out.
     bm: { max: 8, dim: 'rgba(3,8,18,.52)', url: (z, x, y) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/${z}/${y}/${x}.jpg` },
@@ -12,7 +11,7 @@
   };
   const CREDIT = 'NASA Blue Marble  /  Sentinel-2 cloudless – s2maps.eu by EOX (Copernicus 2016–2017)  /  GeoNames';
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const group = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const group = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, T.thousands);
 
   /* ---------- satellite imagery ---------- */
 
@@ -125,8 +124,8 @@
   /* ---------- names and borders ---------- */
 
   const places = window.PLACES.split('\n').map(l => {
-    const [name, lat, lon, pop, z] = l.split('|');
-    return { name, lat: +lat, lon: +lon, pop: +pop, z: +z, x: Core.mercX(+lon), y: Core.mercY(+lat) };
+    const [name, lat, lon, pop, z, pt] = l.split('|');
+    return { name: LANG === 'pt' && pt || name, lat: +lat, lon: +lon, pop: +pop, z: +z, x: Core.mercX(+lon), y: Core.mercY(+lat) };
   });
   const borders = window.BORDERS.map(l => {
     const xy = new Float64Array(l.length);
@@ -234,7 +233,7 @@
       top.addColorStop(0, 'rgba(3,8,18,.78)'); top.addColorStop(0.65, 'rgba(3,8,18,.5)'); top.addColorStop(1, 'rgba(3,8,18,0)');
       g.fillStyle = top; g.fillRect(0, 0, W, 470);
       text(`${group(total)} km`, W / 2, 168, '900 112px Lato', 'center', 1);
-      const sub = over ? `${group(trips.length)} ${trips.length === 1 ? 'trip' : 'trips'}  ·  ${year}` : `${MONTHS[trip.date.m]} ${trip.date.y}`;
+      const sub = over ? `${T.trips(trips.length, group(trips.length))}  ·  ${year}` : `${T.months[trip.date.m]} ${trip.date.y}`;
       text(sub, W / 2, 226, '700 40px Lato', 'center', 1);
       let size = 74; const serif = px => `700 ${px}px "Times New Roman", Times, serif`;
       g.font = serif(size);

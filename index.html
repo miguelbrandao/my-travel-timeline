@@ -10,60 +10,61 @@
 <body>
 <main>
   <section class="panel">
-    <h1>My Travel Timeline</h1>
-    <p class="lead">Turn your Google Maps Timeline into a vertical video of every trip you made in a year.</p>
+    <h1 data-t="title">My Travel Timeline</h1>
+    <p class="lead" data-t="lead">Turn your Google Maps Timeline into a vertical video of every trip you made in a year.</p>
 
     <label id="drop" class="drop" for="file">
-      <strong id="dropTitle">Choose the JSON file</strong>
-      <span id="dropHint">or drag it here</span>
+      <strong id="dropTitle" data-t="choose">Choose the JSON file</strong>
+      <span id="dropHint" data-t="drag">or drag it here</span>
       <input id="file" type="file" accept=".json,application/json" multiple>
     </label>
     <p id="error" class="error" role="alert" hidden></p>
 
     <div id="help">
       <details>
-        <summary>Where do I export the file?</summary>
-        <p><b>Android:</b> Settings › Location › Location services › Timeline › Export Timeline data.</p>
-        <p><b>iPhone:</b> Google Maps › profile picture › Settings › Location and privacy › Export Timeline data.</p>
-        <p>Then send the file to this computer.</p>
+        <summary data-t="where">Where do I export the file?</summary>
+        <p><b>Android:</b> <span data-t="android">Settings › Location › Location services › Timeline › Export Timeline data.</span></p>
+        <p><b>iPhone:</b> <span data-t="iphone">Google Maps › profile picture › Settings › Location and privacy › Export Timeline data.</span></p>
+        <p data-t="send">Then send the file to this computer.</p>
       </details>
-      <button id="demo" class="link" type="button">Try it with sample data</button>
+      <button id="demo" class="link" type="button" data-t="demo">Try it with sample data</button>
     </div>
 
     <div id="controls" hidden>
-      <p id="demoNote" class="note" hidden>You are looking at made-up data. Choose your file to see your own trips.</p>
+      <p id="demoNote" class="note" hidden data-t="demoNote">You are looking at made-up data. Choose your file to see your own trips.</p>
       <div class="row">
-        <label>Year<select id="year"></select></label>
-        <label>Length<select id="duration">
+        <label><span data-t="year">Year</span><select id="year"></select></label>
+        <label><span data-t="length">Length</span><select id="duration">
           <option value="15">15 s</option><option value="28" selected>28 s</option>
           <option value="45">45 s</option><option value="60">60 s</option>
         </select></label>
       </div>
-      <label>Title in the video<input id="title" type="text" maxlength="60"></label>
+      <label><span data-t="videoTitleLabel">Title in the video</span><input id="title" type="text" maxlength="60"></label>
       <table id="modes"><caption id="summary"></caption><tbody></tbody></table>
       <div class="actions">
-        <button id="export" class="primary" type="button">Export MP4 video</button>
-        <button id="png" type="button">Save final image</button>
+        <button id="export" class="primary" type="button" data-t="export">Export MP4 video</button>
+        <button id="png" type="button" data-t="png">Save final image</button>
       </div>
       <p id="status" class="note" role="status"></p>
     </div>
 
-    <p class="privacy">Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who only learn which map areas were requested.</p>
+    <p class="privacy" data-t="privacy">Your file is read only in this browser and is never uploaded. Satellite images come from NASA and EOX, who only learn which map areas were requested.</p>
   </section>
 
   <section class="stage">
     <div class="phone">
-      <canvas id="view" width="1080" height="1920" role="img" aria-label="Animated map of the trips"></canvas>
-      <div id="empty">The video appears here</div>
-      <div id="loading" hidden><span id="loadingText">Preparing the map…</span><progress id="bar" max="1" value="0"></progress></div>
+      <canvas id="view" width="1080" height="1920" role="img" data-label="canvas" aria-label="Animated map of the trips"></canvas>
+      <div id="empty" data-t="empty">The video appears here</div>
+      <div id="loading" hidden><span id="loadingText" data-t="preparing">Preparing the map…</span><progress id="bar" max="1" value="0"></progress></div>
     </div>
     <div id="player" class="player" hidden>
-      <button id="play" type="button" aria-label="Play">▶</button>
-      <input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the video">
+      <button id="play" type="button" data-label="play" aria-label="Play">▶</button>
+      <input id="seek" type="range" min="0" max="1" step="0.001" value="0" data-label="seek" aria-label="Position in the video">
       <span id="clock">0:00</span>
     </div>
   </section>
 </main>
+<script src="i18n.js"></script>
 <script src="data/places.js"></script>
 <script src="data/borders.js"></script>
 <script src="vendor/mp4-muxer.js"></script>
